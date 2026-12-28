@@ -105,7 +105,7 @@ G.mancala = {
 
 /* ---------- DUBBIO E SCOMMESSA ---------- */
 G.dubbio = {
-  name: 'Dubbio e scommessa', min: 2, max: 8, C: ['rosso', 'giallo', 'verde', 'blu', 'viola', 'arcobaleno'],
+  name: 'Dubbio e scommessa', min: 2, max: 8, CN(n, c) { return n === 1 ? ['rossa', 'gialla', 'verde', 'blu', 'viola'][c] : this.C[c]; }, C: ['rosse', 'gialle', 'verdi', 'blu', 'viola', 'arcobaleno'],
   init(ids, o) { const s = base('dubbio', ids, o); s.pl = {}; ids.forEach(p => s.pl[p] = { sl: ids.length < 5 ? 4 : 3, chips: 12, c: [] }); s.round = 0; s.rounds = 12; s.t = 0; this.deal(s); return s; },
   live: s => s.order.filter(p => s.pl[p].sl > 0),
   deal(s) { s.round++; const d = shuffle(idx(60).map(i => i % 6)); s.tot = 0; for (const p of s.order) { s.pl[p].c = d.splice(0, s.pl[p].sl); s.tot += s.pl[p].sl; } s.bid = null; s.res = null; s.duel = null; while (!s.pl[s.order[s.t]].sl) s.t = (s.t + 1) % s.order.length; s.phase = 'decl'; time(s, 90); },
@@ -116,7 +116,7 @@ G.dubbio = {
     if (s.phase === 'decl') {
       if (a.t === 'bid') {
         const n = a.n | 0, c = a.c | 0, x = a.x | 0; if (c < 0 || c > 4 || n < 1 || n > s.tot) return 'Dichiarazione non valida'; if (s.bid && n <= s.bid.n) return 'Devi dichiarare più di ' + s.bid.n; if (x > q.chips || x < Math.min(1, q.chips)) return 'Puntata non valida';
-        s.bid = { p, c, n, x }; log(s, nm(s, p) + ': almeno ' + n + ' ' + this.C[c] + ', punta ' + x); do s.t = (s.t + 1) % s.order.length; while (!s.pl[s.order[s.t]].sl); time(s, 90); return;
+        s.bid = { p, c, n, x }; log(s, nm(s, p) + ': almeno ' + n + ' ' + this.CN(n, c) + ', punta ' + x); do s.t = (s.t + 1) % s.order.length; while (!s.pl[s.order[s.t]].sl); time(s, 90); return;
       }
       if (a.t === 'doubt' && s.bid) { const o = s.pl[s.bid.p], cap = Math.min(q.chips, o.chips); s.duel = { d: p, cap, a: Math.min(s.bid.x, cap), b: 0, w: p }; s.phase = 'duel'; log(s, nm(s, p) + ' dubita'); return this.act(s, p, a.x > 0 ? { t: 'raise', x: a.x } : { t: 'call' }); }
       return 'Dichiara o dubita';
@@ -128,7 +128,7 @@ G.dubbio = {
   },
   close(s, fold, open) {
     const D = s.duel, k = sum(s.order.map(p => s.pl[p].c.filter(c => c === s.bid.c || c === 5).length)), L = fold || (k >= s.bid.n ? D.d : s.bid.p), W = L === D.d ? s.bid.p : D.d, x = L === D.d ? D.b : D.a;
-    s.pl[L].chips -= x; s.pl[W].chips += x; s.pl[L].sl--; if (!s.pl[L].sl) s.pl[L].out = s.round; s.res = { L, W, x, k: open ? k : null }; log(s, nm(s, L) + ' perde ' + x + ' gettoni e una casella'); s.t = s.order.indexOf(L); show(s);
+    s.pl[L].chips -= x; s.pl[W].chips += x; s.pl[L].sl--; if (!s.pl[L].sl) s.pl[L].out = s.round; s.res = { L, W, x, k: open ? k : null }; log(s, nm(s, L) + ' perde ' + x + (x === 1 ? ' gettone' : ' gettoni') + ' e una casella'); s.t = s.order.indexOf(L); show(s);
   },
   auto(s, p, bot) {
     if (s.phase === 'show') return this.act(s, p, {}); if (s.phase === 'duel') return this.act(s, p, { t: 'call' });
