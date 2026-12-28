@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>The Family’s Plan</title>
+<meta name="claude:search" content="Raccolta di venti giochi di strategia da fare in gruppo, ognuno dal proprio telefono: tessere, equazioni, puntate, aste, dadi, memoria, bluff e duelli. Si crea una stanza con un codice e gli altri entrano; si può anche giocare contro il computer. Fondo color vino, titoli grandi, illustrazioni a tessere.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#4a0f28"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Family’s Plan">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#4a0f28;--deep:#350819;--pan:#64183a;--ink:#fff1ea;--soft:#f0bfc8;--hot:#ff7a59;--mint:#8fe0c8;--line:#8c3658}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Bowlby One",Rubik,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}h1{font-size:clamp(34px,10vw,52px)}h2{font-size:26px}h3{font-size:18px}p{margin:0}
+main{max-width:640px;margin:auto;padding:0 16px 40px;display:grid;gap:18px}
+button{font:700 16px Rubik,sans-serif;min-height:46px;padding:8px 16px;border:0;border-radius:12px;background:var(--pan);color:var(--ink);cursor:pointer;touch-action:manipulation}button.go{background:var(--hot);color:#2c0613}button.on{background:var(--mint);color:#12382e}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+input,select,textarea{font:16px Rubik,sans-serif;width:100%;min-height:46px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--deep);color:var(--ink)}label{display:grid;gap:4px;font-weight:500}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>.g{flex:1 1 0}.soft{color:var(--soft)}.box{background:var(--deep);border-radius:16px;padding:14px;display:grid;gap:12px}
+.dot{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font:700 14px Rubik,sans-serif;color:#1d0810;flex:none}
+.pl{display:flex;gap:10px;align-items:center;padding:6px 0}.pl b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:10px;align-items:center;padding:10px 0;min-height:56px}#top b{flex:1}#top .clock{font:400 20px "Bowlby One",sans-serif}#top .clock.hurry{color:var(--hot)}#top button{min-height:40px;padding:4px 12px}
+#say{position:fixed;left:16px;right:16px;bottom:16px;max-width:600px;margin:auto;background:var(--ink);color:#2c0613;padding:12px 16px;border-radius:12px;font-weight:500;z-index:9;pointer-events:none;opacity:0;transition:opacity .2s}#say.show{opacity:1}
+.turn{background:var(--mint);color:#12382e;border-radius:12px;padding:10px 14px;font-weight:700}.turn.wait{background:var(--pan);color:var(--ink);font-weight:500}
+.home{margin:0 calc(50% - 50vw);background:var(--deep)}.home svg{display:block;width:100%;height:min(46vh,340px)}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.games button{display:grid;gap:8px;text-align:left;padding:12px;align-content:start}.games svg{width:100%;height:76px}.games small{font-weight:400;font-size:14px;color:inherit}
+.code{font:400 44px/1 "Bowlby One",sans-serif;letter-spacing:.08em}
+.board{width:100%;touch-action:manipulation;display:block;border-radius:10px;background:#f6e3cf}
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.pad button{padding:0;font-size:20px}
+.shp{background:var(--pan);border-radius:10px;padding:6px;min-height:58px;display:grid;place-items:center}.shp svg{display:block}
+.card{display:inline-grid;place-items:center;width:50px;height:66px;border-radius:9px;font:400 23px "Bowlby One",sans-serif;color:#2c0613;padding:0;line-height:1;min-height:0}.card small{font:500 13px Rubik,sans-serif}.card.s3{background:#f2b632}.card.s2{background:#dfe3ea}.card.s1{background:#e39a6b}.card.s0{background:#8f9aa8}.card.o{background:var(--ink)}.card.h{background:repeating-linear-gradient(45deg,#8c3658 0 6px,#64183a 6px 12px);color:var(--ink)}.card.used{opacity:.25}.sm .card{width:50px;height:48px;font-size:18px}.sm .card.o,.sm .card.h{width:34px}.card.mine{box-shadow:0 0 0 3px var(--mint)}td .row{flex-wrap:nowrap}.sm .card small{font-size:13px}
+.eq{min-height:78px;border:2px dashed var(--line);border-radius:12px;padding:6px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}.val{font:400 24px "Bowlby One",sans-serif}
+.seat{border-top:1px solid var(--line);padding:10px 0;display:grid;gap:6px}.seat.act{border-top:3px solid var(--mint)}.seat.out{opacity:.5}
+.track{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.track div{aspect-ratio:1;background:var(--pan);border-radius:9px;padding:3px;font-size:13px;display:flex;flex-wrap:wrap;gap:1px;align-content:start;position:relative}.track .dot{width:19px;height:19px;font-size:13px}.track .off{background:#2f7566}.track .five{background:#8c3658}.track .fin{background:var(--hot);color:#2c0613}.track i{font-style:normal;width:100%;line-height:1.1}
+.die{display:inline-grid;place-items:center;width:74px;height:74px;border-radius:16px;background:var(--ink);color:#2c0613;font:400 32px "Bowlby One",sans-serif}.die.t{font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line)}.scroll{overflow-x:auto}
+.card.blu{background:#8fb8ff}.card.ros{background:#ff8f8f}
+.cells{display:grid;gap:6px;justify-items:center}.cells>div{display:flex;gap:6px;justify-content:center;width:100%}.cell{width:62px;min-height:56px;padding:2px;font:400 20px "Bowlby One",sans-serif;display:grid;place-content:center;line-height:1.1;background:var(--ink);color:#2c0613}.cell small{font:500 13px Rubik,sans-serif}.cell:disabled{opacity:1}
+.stands{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stands>div{border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:5px;color:#fff;min-height:120px}
+.hold{min-height:150px;font-size:24px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.hold.down{background:var(--mint);color:#12382e}
+.kn{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.kn button{padding:0;aspect-ratio:1;font-size:18px;background:var(--pan)}.kn .ok{background:var(--mint)}.kn .seen{background:var(--line)}.kn .now{background:var(--hot);color:#2c0613;font-size:28px}
+summary{cursor:pointer;font-weight:700;padding:8px 0}ul{margin:0;padding-left:20px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main id="app"><h1 style="padding-top:24px">The Family’s Plan</h1><p>Sto preparando il tavolo…</p></main><div id="say" role="status"></div>
+<script src="engine.js"></script><script src="engine2.js"></script><script src="net.js"></script><script src="app.js"></script><script src="app2.js"></script></body></html>
