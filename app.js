@@ -107,7 +107,7 @@ const INFO = {
   corsa: ['Scrivi due regole valide solo per te, poi corri al traguardo.', ['Ogni regola unisce una condizione e un effetto, per un massimo di 4 punti. Chi ha regole meno potenti parte prima.', 'Il dado ha 1, 1, 2, 3, prigione ed evasione. In prigione esci con evasione, con una carta, o al terzo tentativo.', 'Negli uffici (caselle verdi) scegli: carta evasione, tirare ancora, o cambiare la regola comune.', 'Una regola scatta solo sul tiro, mai per colpa di un’altra regola.', 'La corsa finisce quando arriva metà dei giocatori.']]
 };
 const rules = k => `<details class="box" id="reg-${k}"${ui['reg-' + k] ? ' open' : ''}><summary>Come si gioca</summary><p>${INFO[k][0]}</p><ul>${INFO[k][1].map(t => `<li>${t}</li>`).join('')}</ul></details>`;
-const logBox = g => g.log.length ? `<div class="box"><h3>Ultime mosse</h3>${g.log.slice(0, 6).map(t => `<p class="soft">${esc(t)}</p>`).join('')}</div>` : '';
+const logBox = g => g.log.length ? `<div class="box det"><h3>Ultime mosse</h3>${g.log.slice(0, 12).map(t => `<p class="soft">${esc(t)}</p>`).join('')}</div>` : '';
 // numero grande sopra, unità sotto, sempre allineati a destra
 const score = t => { const m = /^([-−]?[\d.,]+)\s+([\s\S]*)$/.exec(String(t)); return m ? `<span class="sc"><b>${m[1].replace('-', '−')}</b><small>${m[2]}</small></span>` : `<span class="sc"><small>${t}</small></span>`; };
 const pzs = n => score(n + (Math.abs(n) === 1 ? ' pezzo' : ' pezzi'));
@@ -128,15 +128,37 @@ const units = (n, a, b) => n + ' ' + (n === 1 ? a : b), seat = p => ({ name: nam
 const pts = {
   prato: (g, p) => { const q = g.sq[g.order.indexOf(p)].side; return q + '×' + q; }, altobasso: (g, p) => units(g.pl[p].chips, 'gett.', 'gett.'), corsa: (g, p) => g.fin.includes(p) ? 'arrivo' : 'pos. ' + g.pos[p], segreto: (g, p) => g.done ? units(g.score[p], 'punto', 'punti') : '',
   togli: (g, p) => units(g.pl[p].pts + g.pl[p].tok, 'punto', 'punti'), dadi: (g, p) => g.tot[p].toLocaleString('it-IT') + ' punti', mancala: (g, p) => G.mancala.tot(g.c[p]) + ' punti', piramide: (g, p) => units(g.sc[p], 'punto', 'punti'), pesi: (g, p) => g.pl[p].pen + ' pen.', maialini: (g, p) => units(g.pl[p].sc, 'punto', 'punti'),
-  asta: (g, p) => units(g.pl[p].tok, 'asta', 'aste'), muri: (g, p) => g.sc ? g.sc[g.order.indexOf(p)][0] + ' cas.' : '', cavallo: (g, p) => g.pl[p].n + '/36', bingo: (g, p) => g.done ? units(g.pl[p].b.l, 'linea', 'linee') : '', mulino: (g, p) => g.b.filter(x => x === g.order.indexOf(p)).length + g.hand[g.order.indexOf(p)] + ' ped.', tigri: (g, p) => g.order.indexOf(p) ? 'tigri' : 'capre'
+  asta: (g, p) => units(g.pl[p].tok, 'asta', 'aste'), muri: (g, p) => g.sc ? g.sc[g.order.indexOf(p)][0] + ' cas.' : '', cavallo: (g, p) => g.pl[p].n + '/36', bingo: (g, p) => g.done ? units(g.pl[p].b.l, 'linea', 'linee') : '', mulino: (g, p) => g.b.filter(x => x === g.order.indexOf(p)).length + g.hand[g.order.indexOf(p)] + ' ped.', tigri: (g, p) => g.order.indexOf(p) ? 'tigri ' + g.eat + '/5' : 'capre ' + (g.left ? '+' + g.left : '')
 };
 pts.dubbio = pts.cecchino = pts.sballo = pts.altobasso; pts.esagono = pts.piramide;
 const DESK = ['prato', 'corsa', 'mancala', 'muri', 'mulino', 'tigri', 'cavallo', 'esagono', 'piramide', 'pesi'];
 const giro = g => g.hands ? `Mano ${g.hand} di ${g.hands}` : g.rounds ? `Giro ${g.round} di ${g.rounds}` : '';
 const speak = (g, p) => { const q = g.pl && g.pl[p], many = V.pend.length > 1; if (g.done) return ''; if (g.g === 'corsa' && g.last && g.last.p === p) return ({ P: 'Prigione!', E: 'Evasione' })[g.last.f] || 'Tira ' + g.last.f; if (g.g === 'dubbio' && g.bid && g.bid.p === p) return g.bid.n + ' ' + G.dubbio.CN(g.bid.n, g.bid.c); if (g.g === 'maialini' && g.phase === 'doubt' && g.t === p) return g.ans + (g.col ? ' bianche' : ' nere'); if (q && q.last && q.in && !q.fold) return q.last.replace('Rilancia di ', '+'); return many && V.pend.includes(p) ? '…' : ''; };
+const MT = ['#a9b0b8', '#e0a070', '#e6e9ee', '#f2cc5c'], DCC = ['#d9483b', '#f2b632', '#3f8a45', '#3f74c9', '#8b5cc7', '#e9e2f5'], fm = n => (n < 0 ? '−' : '') + Math.abs(n);
+const cards = (g, p) => {
+  const q = g.pl && g.pl[p], k = g.g, C = c => c === null || c === undefined || c < 0 && k === 'dubbio' ? { b: 1 } : { t: fm(c) };
+  if (k === 'altobasso') return q.in ? [...q.nums.map(c => c.n === undefined ? { b: 1 } : { t: c.n, f: MT[c.s] }), ...(q.mul ? [{ t: '×' }] : []), ...(q.rt ? [{ t: '√' }] : [])] : [];
+  if (k === 'cecchino' || k === 'sballo') return q.in ? q.c.map(C) : [];
+  if (k === 'togli') { if (g.phase === 'one') return g.sel[p].map(C); const v = g.last && g.last.v.find(v => v[0] === p); return v ? v[1].map(x => ({ t: x, d: x !== v[2] })) : []; }
+  if (k === 'dubbio') return q.c.map(c => c < 0 ? { b: 1 } : { t: c === 5 ? '✶' : '', f: DCC[c] });
+  if (k === 'dadi') return g.order.length > 6 ? [] : g.d[p].map((n, i) => ({ t: n || '?', d: g.used[p].includes(i) && !(g.phase === 'sub' && g.sub[p] && g.sub[p].includes(i)), f: i === 9 ? '#9db9ff' : i === 10 ? '#ff9c9c' : 0 }));
+  if (k === 'maialini') return [q.lo, q.up].filter(Boolean).map(x => ({ t: x }));
+  if (k === 'memoria' && g.tk[p] && (g.phase === 'show' || g.done)) return g.tk[p].map(i => ({ t: ({ 11: 'J', 12: 'Q', 13: 'K', 14: 'A' })[g.c[i].n] || g.c[i].n, r: g.c[i].s % 2 }));
+  return [];
+};
+const outcome = (g, p) => { const q = g.pl && g.pl[p], e = g.phase === 'show' || g.done; if (!e) return ''; const w = g.res && g.res.win && g.res.win[p] ? '+' + g.res.win[p] + ' ' : ''; if (g.g === 'altobasso' && q.in && !q.fold && g.res && !g.res.solo) return w + (q.decl === 'lo' ? 'Basso ' + (Math.round(q.vl * 100) / 100).toLocaleString('it-IT') : (q.decl === 'both' ? 'Tutti e due ' : 'Alto ') + (Math.round(q.vh * 100) / 100).toLocaleString('it-IT')); if (g.g === 'cecchino' && q.h) return (q.hit ? 'Colpito! ' : w) + G.cecchino.HN[q.h[0]]; if (g.g === 'sballo' && q.in && !q.fold && q.c.every(c => c !== null)) return w + 'fa ' + fm(q.c.reduce((a, b) => a + b, 0)); if (g.g === 'memoria' && g.res) return G.memoria.PN[g.res[p][0]]; return w; };
+// le mie carte, grandi, sotto il tavolo
+const mano = g => {
+  const q = g.pl && g.pl[ses.id], b = (t, x = '', s = '') => `<span class="card ${x}">${t}${s ? `<small>${s}</small>` : ''}</span>`; if (!q || g.done) return ''; let h = '', n = '';
+  if (g.g === 'altobasso' && q.in && !(g.phase === 'build' && !q.sub)) h = q.nums.map(c => b(c.n, 's' + c.s + (c.h ? ' mine' : ''), ['ferro', 'bronzo', 'argento', 'oro'][c.s])).join('') + (q.mul ? b('×', 'o') : '') + (q.rt ? b('√', 'o') : '');
+  if (g.g === 'cecchino' && q.in) h = q.c.map(c => b(c, 'o')).join('');
+  if (g.g === 'sballo' && q.in && !(g.phase === 'rev' && !q.up.length)) { h = q.c.map((c, i) => b(fm(c), 'o' + (q.up.includes(i) ? '' : ' mine'))).join(''); n = 'Fai ' + fm(q.c.reduce((a, b) => a + b, 0)) + ' su ' + g.L; }
+  if (g.g === 'dubbio') h = q.c.map(c => `<span class="card" style="background:${c === 5 ? 'conic-gradient(#d9483b,#f2b632,#3f8a45,#3f74c9,#8b5cc7,#d9483b)' : DCC[c]}"></span>`).join('');
+  return h ? `<div class="mano">${h}${n ? `<b>${n}</b>` : ''}</div>` : '';
+};
 const scene = g => {
   const o = g.order.slice(), i = o.indexOf(ses.id), desk = DESK.includes(g.g), l = !desk && i > 0 ? [...o.slice(i), ...o.slice(0, i)] : o;
-  const ps = l.map(p => { const q = g.pl && g.pl[p]; return { ...seat(p), score: pts[g.g](g, p), say: speak(g, p), act: !g.done && V.pend.includes(p) && (g.phase !== 'show'), out: q && (q.fold || q.in === false || q.sl === 0), crown: g.done && g.rank[0] === p }; });
+  const ps = l.map(p => { const q = g.pl && g.pl[p]; return { ...seat(p), score: pts[g.g](g, p), say: outcome(g, p) || speak(g, p), cards: cards(g, p), tri: g.g === 'mancala' ? g.c[p] : 0, act: !g.done && V.pend.includes(p) && (g.phase !== 'show'), out: q && (q.fold || q.in === false || q.sl === 0), crown: g.done && g.rank[0] === p }; });
   if (desk) return window.Scena.row(ps);
   const pot = g.pot || 0; return window.Scena.round(ps, g.g === 'sballo' ? 'Limite ' + g.L : pot ? 'Piatto ' + pot : giro(g), g.g === 'sballo' && pot ? 'Piatto ' + pot : pot ? giro(g) : g.g === 'dubbio' ? g.tot + ' carte' : '', pot);
 };
@@ -163,8 +185,8 @@ const scr = {
   prato(g, mine) {
     const pi = g.t, N = g.N, my = g.order.indexOf(ses.id), put = mine && (g.phase === 'place' || g.phase === 'final');
     if (put && ui.x === undefined) { const i = g.grid.indexOf(my); ui.x = i % N; ui.y = (i / N | 0) + 1; }
-    let s = `<rect width="${N}" height="${N}" fill="#1a1538"/><path d="${Array.from({ length: N - 1 }, (_, i) => `M${i + 1} 0V${N}M0 ${i + 1}H${N}`).join('')}" stroke="#37306a" stroke-width=".04"/>`;
-    g.grid.forEach((o, i) => { const x = i % N, y = i / N | 0; if (o >= 0) { s += `<rect x="${x}" y="${y}" width="1" height="1" fill="${col(g.order[o])}"/><rect x="${x}" y="${y}" width="1" height="1" fill="url(#smusso)"/>`; const t = g.tid[i]; for (const [d, j, ok] of [[`M${x + 1} ${y}v1`, i + 1, x < N - 1], [`M${x} ${y + 1}h1`, i + N, y < N - 1]]) if (!ok || g.grid[j] !== o || g.tid[j] !== t) s += `<path d="${d}" stroke="#2a1710" stroke-width=".12"/>`; } else if (o === -2) s += `<rect x="${x + .05}" y="${y + .05}" width=".9" height=".9" rx=".3" fill="#6c6690"/>`; });
+    let s = `<rect width="${N}" height="${N}" fill="#0d0826" fill-opacity=".25"/><path d="${Array.from({ length: N - 1 }, (_, i) => `M${i + 1} 0V${N}M0 ${i + 1}H${N}`).join('')}" stroke="#b08a3c55" stroke-width=".04"/>`;
+    g.grid.forEach((o, i) => { const x = i % N, y = i / N | 0; if (o >= 0) { s += `<rect x="${x}" y="${y}" width="1" height="1" fill="${col(g.order[o])}"/><rect x="${x}" y="${y}" width="1" height="1" fill="url(#smusso)"/>`; const t = g.tid[i]; for (const [d, j, ok] of [[`M${x + 1} ${y}v1`, i + 1, x < N - 1], [`M${x} ${y + 1}h1`, i + N, y < N - 1]]) if (!ok || g.grid[j] !== o || g.tid[j] !== t) s += `<path d="${d}" stroke="#07050f" stroke-width=".17"/>`; } else if (o === -2) s += `<rect x="${x + .05}" y="${y + .05}" width=".9" height=".9" rx=".3" fill="#6c6690"/>`; });
     for (const i in g.bonus) s += `<circle cx="${i % N + .5}" cy="${(i / N | 0) + .5}" r=".47" fill="#e6c263"/><text x="${i % N + .5}" y="${(i / N | 0) + .78}" font-size=".78" font-weight="700" text-anchor="middle" fill="#1a1030">${LET[g.bonus[i]]}</text>`;
     if (g.lastPut) for (const i of g.lastPut) if (g.grid[i] >= 0) s += `<circle cx="${i % N + .5}" cy="${(i / N | 0) + .5}" r=".14" fill="#1c0f09"/>`;
     if (g.done || put) g.order.forEach((p, i) => { const q = g.sq[i]; if (q.side > 1 && (g.done || i === my)) s += `<rect x="${q.at % N - q.side + 1.1}" y="${(q.at / N | 0) - q.side + 1.1}" width="${q.side - .2}" height="${q.side - .2}" fill="none" stroke="#1c0f09" stroke-width=".2"/>`; });
@@ -174,7 +196,7 @@ const scr = {
     return (g.done ? '' : turn(mine, T[g.phase])) + `<svg class="board" id="board" viewBox="0 0 ${N} ${N}" role="img" aria-label="Prato di gioco">${s}</svg>` +
       (put ? `${g.can ? '' : `<p>Questa tessera non entra da nessuna parte: ${g.phase === 'place' && !g.used && g.coup[my] ? 'usa un buono o passa.' : 'passa il turno.'}</p>`}<div class="pad"><button data-a="mv" data-v="-1,0" aria-label="Sinistra">←</button><button data-a="mv" data-v="0,-1" aria-label="Su">↑</button><button data-a="mv" data-v="0,1" aria-label="Giù">↓</button><button data-a="mv" data-v="1,0" aria-label="Destra">→</button><button data-a="rot" aria-label="Ruota">↻</button><button data-a="flip" aria-label="Specchia">⇄</button></div><div class="row"><button class="go g" data-a="put"${ok ? '' : ' disabled'}>Posa qui</button><button data-a="skip">${ui.sure ? 'Confermi?' : 'Passa'}</button></div>` : mine ? `<button class="go" data-a="target"${ui.sel >= 0 ? '' : ' disabled'}>Conferma casella</button>` : '') +
       (g.phase === 'place' ? `<div class="box"><div class="row"><h3 class="g">Prossime tessere</h3>${mine && g.coup[my] && !g.used ? '<span class="soft">tocca per usare un buono</span>' : ''}</div><div class="row tiles">${mine ? '' : `<div class="shp now">${shape(g.hand, col(g.order[pi]), 8)}</div>`}${g.q.map((h, k) => `<button class="shp" data-a="coupon" data-v="${k}"${mine && g.coup[my] && !g.used ? '' : ' disabled'} aria-label="Tessera ${k + 1}">${shape(h, '#f7ead0', 8)}</button>`).join('')}</div></div>` : '') +
-      `<div class="box"><p>${g.done ? 'Classifica' : 'Turno ' + g.round + ' di ' + g.rounds}</p><table><tr><th>Giocatore</th><th>Quadrato</th><th>Caselle</th><th>Buoni</th></tr>${g.order.map((p, i) => `<tr><td><span class="row">${dot(p)} ${who(p)}</span></td><td><b>${g.sq[i].side}×${g.sq[i].side}</b></td><td>${g.sq[i].area}</td><td>${g.coup[i]}</td></tr>`).join('')}</table></div>`;
+      (mine && g.phase === 'place' ? `<p class="soft">Buoni scambio: ${g.coup[my]}. S scambio, F furto, R roccia.</p>` : '') + `<div class="box det"><p>${g.done ? 'Classifica' : 'Turno ' + g.round + ' di ' + g.rounds}</p><table><tr><th>Giocatore</th><th>Quadrato</th><th>Caselle</th><th>Buoni</th></tr>${g.order.map((p, i) => `<tr><td><span class="row">${dot(p)} ${who(p)}</span></td><td><b>${g.sq[i].side}×${g.sq[i].side}</b></td><td>${g.sq[i].area}</td><td>${g.coup[i]}</td></tr>`).join('')}</table></div>`;
   },
   altobasso(g, mine) {
     const S = ['ferro', 'bronzo', 'argento', 'oro'], OP = { '+': '+', '-': '−', '/': '÷', '*': '×', r: '√' }, my = g.pl[ses.id];
@@ -205,7 +227,7 @@ const scr = {
       } else top = turn(mine, 'Fine della mano ' + g.hand) + (mine ? `<button class="go" data-a="act" data-v="{}">Avanti</button>` : '');
     }
     const DN = { hi: 'Alto', lo: 'Basso', both: 'Entrambi' };
-    return top + `<div class="box"><div class="row"><h3 class="g">Mano ${g.hand} di ${g.hands}</h3>${g.pot ? `<span class="val">Piatto ${g.pot}</span>` : ''}</div>${g.order.map(p => { const q = g.pl[p], sh = (g.phase === 'show' || g.done) && g.res && !g.res.solo && !q.fold && q.in; return `<div class="seat${act1(g, p) ? ' act' : ''}${q.fold || !q.in ? ' out' : ''}"><div class="row">${dot(p)}<b class="g">${who(p)}</b>${score(q.chips + ' gettoni' + (g.res && g.res.win[p] && (g.phase === 'show' || g.done) ? ` (+${g.res.win[p]})` : ''))}</div>${q.in ? `<div class="row sm">${q.nums.map(c => card(c, me(p) && c.h ? 'mine' : '')).join('')}${ops(q)}<span class="soft">${[esc(q.last || ''), q.inv && g.phase !== 'show' && !g.done ? 'nel piatto ' + q.inv : ''].filter(Boolean).join(' · ')}</span></div>` : ''}${sh ? `<p><b>${DN[q.decl]}</b>: ${[q.decl !== 'lo' ? eqs(q.hi, q) + ' = ' + F(q.vh) : '', q.decl !== 'hi' ? eqs(q.lo, q) + ' = ' + F(q.vl) : ''].filter(Boolean).join(' e ')}</p>` : ''}</div>`; }).join('')}</div>`;
+    return top + `<div class="box det"><div class="row"><h3 class="g">Mano ${g.hand} di ${g.hands}</h3>${g.pot ? `<span class="val">Piatto ${g.pot}</span>` : ''}</div>${g.order.map(p => { const q = g.pl[p], sh = (g.phase === 'show' || g.done) && g.res && !g.res.solo && !q.fold && q.in; return `<div class="seat${act1(g, p) ? ' act' : ''}${q.fold || !q.in ? ' out' : ''}"><div class="row">${dot(p)}<b class="g">${who(p)}</b>${score(q.chips + ' gettoni' + (g.res && g.res.win[p] && (g.phase === 'show' || g.done) ? ` (+${g.res.win[p]})` : ''))}</div>${q.in ? `<div class="row sm">${q.nums.map(c => card(c, me(p) && c.h ? 'mine' : '')).join('')}${ops(q)}<span class="soft">${[esc(q.last || ''), q.inv && g.phase !== 'show' && !g.done ? 'nel piatto ' + q.inv : ''].filter(Boolean).join(' · ')}</span></div>` : ''}${sh ? `<p><b>${DN[q.decl]}</b>: ${[q.decl !== 'lo' ? eqs(q.hi, q) + ' = ' + F(q.vh) : '', q.decl !== 'hi' ? eqs(q.lo, q) + ' = ' + F(q.vl) : ''].filter(Boolean).join(' e ')}</p>` : ''}</div>`; }).join('')}</div>`;
   },
   segreto(g, mine) {
     const C = { sum: 'Somma', diff: 'Differenza', prod: 'Prodotto', div: 'Divisione' }, oth = g.order.filter(p => !me(p)), inG = g.order.includes(ses.id);
@@ -219,8 +241,8 @@ const scr = {
       t = turn(mine, 'Scrivi i numeri che pensi di aver capito', 'Risposte inviate. Mancano: ' + V.pend.map(p => esc(nam(p))).join(', '));
       if (mine) { ui.gs = ui.gs || {}; t += `<div class="box">${g.order.map(p => `<label class="pl">${dot(p)}<b>${me(p) ? 'Il tuo numero' : esc(nam(p))}</b><input style="width:90px" inputmode="numeric" maxlength="3" id="gs-${esc(p)}" data-gs="${esc(p)}" value="${esc(ui.gs[p] || '')}"></label>`).join('')}<button class="go" data-a="guess">Invia le risposte</button></div>`; }
     }
-    if (!g.done && inG) t += `<div class="box"><h3>I tuoi indizi</h3>${g.clues.length ? `<table>${g.clues.slice().reverse().map(c => `<tr><td class="soft">Giro ${c.r}</td><td>${line(c)}</td></tr>`).join('')}</table>` : '<p class="soft">Compariranno qui dopo la prima visita.</p>'}<label>Appunti<textarea id="notes" rows="3">${esc(ui.notes || '')}</textarea></label></div>`;
-    if (!g.done && g.visits.length) t += `<div class="box"><h3>Visite del giro scorso</h3>${g.visits.map(([a, b]) => `<p>${esc(nam(a))} da ${esc(nam(b))}</p>`).join('')}</div>`;
+    if (!g.done && inG) t += `<div class="box"><h3>I tuoi indizi</h3>${g.clues.length ? `<div class="indizi">${g.clues.slice().reverse().map(c => `<p>${line(c)}</p>`).join('')}</div>` : '<p class="soft">Compariranno qui dopo la prima visita.</p>'}</div><div class="box det"><label>Appunti<textarea id="notes" rows="3">${esc(ui.notes || '')}</textarea></label></div>`;
+    if (!g.done && g.visits.length) t += `<div class="box det"><h3>Visite del giro scorso</h3>${g.visits.map(([a, b]) => `<p>${esc(nam(a))} da ${esc(nam(b))}</p>`).join('')}</div>`;
     return t;
   },
   corsa(g, mine) {
@@ -234,7 +256,7 @@ const scr = {
     if (g.last) t += `<div class="row"><span class="die${D[g.last.f] ? ' t' : ''}">${D[g.last.f] || g.last.f}</span><p class="g"><b>${who(g.last.p)}</b> ${esc(g.last.tx.join(', '))}</p></div>`;
     if (mine && g.phase === 'roll') t += `<div class="row"><button class="go g" data-a="act" data-v='{"t":"roll"}'>Tira il dado</button>${g.jail[ses.id] && g.cards[ses.id] ? `<button data-a="act" data-v='{"t":"roll","card":true}'>Usa carta evasione</button>` : ''}</div>`;
     if (mine && g.phase === 'office') t += `<div class="row"><button class="g" data-a="act" data-v='{"o":"card"}'>Carta evasione</button><button class="g" data-a="act" data-v='{"o":"again"}'>Tira ancora</button></div><p>Oppure cambia la regola comune:</p>${Object.entries(M.GROUP).filter(([k]) => k !== g.group).map(([k, n]) => `<button data-a="act" data-v='{"o":"group","g":"${k}"}'>${n[0].toUpperCase() + n.slice(1)}</button>`).join('')}`;
-    return t + `<div class="box"><p>Regola comune: <b>${M.GROUP[g.group]}</b></p><div class="row"><span>Via</span>${on(0)}</div><div class="track">${cells.map(i => `<div class="${i === L ? 'fin' : M.OFF.includes(i) ? 'off' : i % 5 ? '' : 'five'}"><i>${i === L ? 'Arrivo' : i}</i>${on(i)}</div>`).join('')}</div></div><div class="box">${g.order.map(p => `<div class="seat${act1(g, p) ? ' act' : ''}"><div class="row">${dot(p)}<b class="g">${who(p)}</b>${score((g.fin.includes(p) ? 'arrivato' : g.pos[p] + ' posizione') + (g.jail[p] ? ' · in prigione' : '') + (g.cards[p] ? ' · carte ' + g.cards[p] : ''))}</div>${(g.rules[p] || []).map(r => `<p class="soft">${rt(r)}</p>`).join('')}</div>`).join('')}</div>`;
+    return t + `<div class="box"><p>Regola comune: <b>${M.GROUP[g.group]}</b></p><div class="row"><span>Via</span>${on(0)}</div><div class="track">${cells.map(i => `<div class="${i === L ? 'fin' : M.OFF.includes(i) ? 'off' : i % 5 ? '' : 'five'}"><i>${i === L ? 'Arrivo' : i}</i>${on(i)}</div>`).join('')}</div></div><div class="box det">${g.order.map(p => `<div class="seat${act1(g, p) ? ' act' : ''}"><div class="row">${dot(p)}<b class="g">${who(p)}</b>${score((g.fin.includes(p) ? 'arrivato' : g.pos[p] + ' posizione') + (g.jail[p] ? ' · in prigione' : '') + (g.cards[p] ? ' · carte ' + g.cards[p] : ''))}</div>${(g.rules[p] || []).map(r => `<p class="soft">${rt(r)}</p>`).join('')}</div>`).join('')}</div>`;
   }
 };
 const val = k => { const t = ui[k], p = V && V.g && V.g.pl && V.g.pl[ses.id]; return t && t.length && p ? G.altobasso.evalEq(t, p) : null; };
@@ -245,6 +267,18 @@ const ends = g => `<div class="win">${window.Scena.solo(seat(g.rank[0]))}<h2>${m
 let press = false, dirty = false;
 const release = () => setTimeout(() => { press = false; if (dirty) { dirty = false; draw(); } }, 40);
 addEventListener('pointerdown', () => { press = true; }, true); for (const x of ['pointerup', 'pointercancel', 'blur']) addEventListener(x, release, true);
+let ov = '';
+// tutto in una schermata: sposta i dettagli nel foglio, poi stringe tavolo, tabellone e infine il resto
+const fit = () => {
+  const T = $('.tutto'); if (!T) return; const box = $('.campo'), F = $('#foglio'); if (ov === 'det' && F && !V.g.done) T.querySelectorAll('.det').forEach(e => F.prepend(e)); T.querySelectorAll('.det').forEach(e => e.remove());
+  const A = box.clientHeight, W = box.clientWidth, S = T.querySelector('.scena'), over = () => T.scrollHeight - A;
+  if (S && over() > 0) { const h = S.getBoundingClientRect().height, lo = S.classList.contains('fila') ? 84 : 205; S.style.height = Math.max(lo, h - over()) + 'px'; }
+  const B = T.querySelector('.board,.track,.kn,.sedici'); if (B && over() > 0) { const r = B.getBoundingClientRect(), h = Math.max(r.height * .72, r.height - over()); B.style.width = r.width * h / r.height + 'px'; B.style.justifySelf = 'center'; }
+  let k = 1; for (let i = 0; i < 9 && T.scrollHeight * k > A + 1; i++) { k = Math.max(.5, k * Math.max(.9, Math.sqrt(A / (T.scrollHeight * k))) - .004); T.style.width = W / k + 'px'; }
+  if (k < 1) T.style.transform = `scale(${k})`; T.style.left = '0';
+  const free = A - T.scrollHeight * k; if (free > 24 && k === 1) T.style.paddingTop = Math.min(26, free / 3) + 'px';
+};
+let vh = innerHeight; addEventListener('resize', () => { if (Math.abs(innerHeight - vh) > 1 && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName)) { vh = innerHeight; draw(); } }); if (document.fonts) document.fonts.ready.then(() => draw());
 const away = g => ses.host && !g.done ? V.pl.filter(p => !p.on && V.pend.includes(p.id)).map(p => `<button data-a="subst" data-v="${esc(p.id)}">${esc(p.name)} è scollegato: salta il suo turno</button>`).join('') : '';
 function draw() {
   if (PF.frozen) return; if (press) { dirty = true; return; }
@@ -253,10 +287,15 @@ function draw() {
   else if (!V) h = `<h1 style="padding-top:24px">Stanza ${esc(ses.code)}</h1><p>${ses.nonet ? 'Da qui non riesco a collegarmi agli altri telefoni. Puoi giocare contro il computer.' : 'Mi collego al telefono di chi ha creato la stanza. Se non succede nulla, controlla il codice e che la sua pagina sia aperta.'}</p><button data-a="leave">Torna indietro</button>`;
   else {
     const g = V.g, mine = g && V.pend.includes(ses.id);
-    h = `<div id="top" class="${g ? 'in' : ''}"><b>${g ? G[g.g].name + (giro(g) ? `<small>${giro(g)}</small>` : '') : 'The Family’s Plan'}</b><button data-a="${g && ses.host ? 'stop' : 'leave'}">${ui.sure2 ? 'Confermi?' : g && ses.host ? 'Interrompi' : 'Esci'}</button></div>${ses.nonet && ses.host ? '<p>Da qui non riesco a collegarmi agli altri telefoni: puoi giocare contro il computer.</p>' : ''}`;
-    h += !g ? lobby() : (g.done ? ends(g) : '') + (g.order.includes(ses.id) ? '' : '<p>Partita già iniziata: guardi questa e giochi la prossima.</p>') + scene(g) + away(g) + `<div class="${DESK.includes(g.g) ? 'wood' : 'plain'}">${scr[g.g](g, mine)}</div>` + logBox(g) + rules(g.g);
+    h = `<div id="top" class="${g ? 'in' : ''}"><b>${g ? G[g.g].name + (giro(g) ? `<small>${giro(g)}</small>` : '') : 'The Family’s Plan'}</b>${g ? '<button data-a="ov" data-v="reg">Regole</button><button data-a="ov" data-v="det">Dettagli</button>' : ''}<button data-a="${g && ses.host ? 'stop' : 'leave'}">${ui.sure2 ? 'Confermi?' : g ? 'Esci' : 'Esci'}</button></div>${ses.nonet && ses.host && !ses.solo && !g ? '<p>Da qui non riesco a collegarmi agli altri telefoni: puoi giocare contro il computer.</p>' : ''}`;
+    if (!g) h += lobby();
+    else {
+      const out = scr[g.g](g, mine), guest = g.order.includes(ses.id) ? '' : '<p>Guardi questa partita e giochi la prossima.</p>';
+      h += `<div class="campo"><div class="tutto">${g.done ? ends(g) + '<button data-a="ov" data-v="det">Guarda com’è finita</button>' : guest + scene(g) + (g.log.length ? `<p class="ultima">${esc(g.log[0])}</p>` : '') + away(g) + `<div class="${DESK.includes(g.g) ? 'wood' : 'plain'}">${mano(g)}${out}</div>`}</div></div>`;
+      h += `<div class="velo" id="ov"${ov ? '' : ' hidden'}><div class="foglio"><div class="row"><h2 class="g">${ov === 'reg' ? 'Come si gioca' : 'Dettagli'}</h2><button data-a="ov" data-v="">Chiudi</button></div><div id="foglio">${ov === 'reg' ? `<p>${INFO[g.g][0]}</p><ul>${INFO[g.g][1].map(t => `<li>${t}</li>`).join('')}</ul>` : ov ? (g.done ? scene(g) + out : '') + logBox(g) : ''}</div></div></div>`;
+    }
   }
-  $('#app').innerHTML = h; $('#app').style.setProperty('--acc', V && V.g ? acc(V.g.g) : '#e0b050'); if (fi) { const e = document.getElementById(fi); if (e) { e.focus({ preventScroll: true }); if (ss && ss[0] !== null) try { e.setSelectionRange(...ss); } catch { } } }
+  const keep = $('#foglio') ? $('#foglio').parentNode.scrollTop : 0; $('#app').innerHTML = h; document.documentElement.classList.toggle('ing', !!(V && V.g && ses)); fit(); if (ov && $('#foglio')) $('#foglio').parentNode.scrollTop = keep; $('#app').style.setProperty('--acc', V && V.g ? acc(V.g.g) : '#e0b050'); if (fi) { const e = document.getElementById(fi); if (e) { e.focus({ preventScroll: true }); if (ss && ss[0] !== null) try { e.setSelectionRange(...ss); } catch { } } }
 }
 
 /* ---------- comandi ---------- */
@@ -265,9 +304,9 @@ const twice = (k, f) => { if (ui[k]) { ui[k] = 0; f(); } else { ui[k] = 1; draw(
 const A = {
   create() { if (need()) { wake(); host.start(false); } }, solo() { if (!name.trim()) name = 'Tu'; host.start(true); },
   join() { if (!need()) return; if (!/^[A-Z]{4}$/.test(code)) return say('Il codice è di 4 lettere'); wake(); const k = ls.get('id-' + code) || uid(); ls.set('id-' + code, k); enter({ code, id: k }); },
-  leave() { V ? twice('sure2', leave) : leave(); }, stop() { twice('sure2', () => { H.g = null; H.prize = null; host.push(); }); }, lobby() { H.g = null; H.prize = null; host.push(); },
+  leave() { V ? twice('sure2', leave) : leave(); }, stop() { twice('sure2', () => { H.g = null; H.prize = null; host.push(); }); }, lobby() { ov = ''; H.g = null; H.prize = null; host.push(); },
   copy() { const l = link(); navigator.clipboard.writeText(l).then(() => say('Link copiato: mandalo in famiglia'), () => say(l)); },
-  kick(v) { H.pl = H.pl.filter(p => p.id !== v); host.push(); }, bot() { host.bot(); host.push(); }, subst(v) { const g = H.g; if (g && !g.done && G[g.g].pending(g).includes(v)) { G[g.g].auto(g, v, false); host.after(); host.push(); } }, open(v) { ui.pick = v; ui.who = [ses.id]; draw(); scrollTo(0, 0); }, cat(v) { ui.cat = +v; draw(); }, play(v) { A.open(v); }, who(v) { const i = ui.who.indexOf(v); if (i >= 0) ui.who.splice(i, 1); else ui.who.push(v); draw(); }, begin() { host.play(ui.pick, V.pl.length > G[ui.pick].max ? ui.who : null); scrollTo(0, 0); }, nopick() { ui.pick = null; draw(); },
+  kick(v) { H.pl = H.pl.filter(p => p.id !== v); host.push(); }, bot() { host.bot(); host.push(); }, subst(v) { const g = H.g; if (g && !g.done && G[g.g].pending(g).includes(v)) { G[g.g].auto(g, v, false); host.after(); host.push(); } }, ov(v) { ov = v; draw(); }, open(v) { ui.pick = v; ui.who = [ses.id]; draw(); scrollTo(0, 0); }, cat(v) { ui.cat = +v; draw(); }, play(v) { A.open(v); }, who(v) { const i = ui.who.indexOf(v); if (i >= 0) ui.who.splice(i, 1); else ui.who.push(v); draw(); }, begin() { ov = ''; host.play(ui.pick, V.pl.length > G[ui.pick].max ? ui.who : null); scrollTo(0, 0); }, nopick() { ui.pick = null; draw(); },
   act(v) { act(JSON.parse(v)); }, mv(v) { const [x, y] = v.split(',').map(Number); ui.x += x; ui.y += y; draw(); }, rot() { ui.r = ((ui.r | 0) + 1) % 4; draw(); }, flip() { ui.f = ui.f ? 0 : 1; draw(); },
   put() { act({ t: 'place', rot: ui.r | 0, flip: ui.f | 0, x: ui.x, y: ui.y }); }, skip() { twice('sure', () => act({ t: 'skip' })); }, coupon(v) { ui.r = ui.f = 0; act({ t: 'coupon', k: +v }); }, target() { act({ t: V.g.phase, i: ui.sel }); ui.sel = -1; },
   up(v) { ui.up += +v; draw(); }, raise() { act({ t: 'raise', x: ui.up }); }, w(v) { ui.w = v; draw(); },
