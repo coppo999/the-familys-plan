@@ -79,9 +79,9 @@ function leave() { if (net) { if (!ses.host) net.send('capo', { t: 'bye', id: se
 function show(v) {
   if (waitAct && v.ack >= waitAct.n) waitAct = null;
   if (v.err && v.ack !== ui.errAck) { ui.errAck = v.ack; say(v.err); }
-  const k = v.g ? v.g.g + v.g.phase + (v.g.hand || '') + (v.g.round || '') + (v.g.t ?? '') + (v.g.k ?? '') + (v.g.turn || '') : 'lobby'; if (k !== tab) { tab = k; const keep = ui; ui = { errAck: keep.errAck, notes: v.g ? keep.notes : '', gs: v.g ? keep.gs : null, hi: v.g && v.g.phase === 'build' ? [] : keep.hi, lo: v.g && v.g.phase === 'build' ? [] : keep.lo }; }
+  const k = v.g ? v.g.g + v.g.phase + (v.g.hand || '') + (v.g.round || '') + (v.g.t ?? '') + (v.g.k ?? '') + (v.g.turn || '') + (v.g.g === 'roulette' ? v.g.n : '') : 'lobby'; if (k !== tab) { tab = k; const keep = ui; ui = { errAck: keep.errAck, notes: v.g ? keep.notes : '', gs: v.g ? keep.gs : null, hi: v.g && v.g.phase === 'build' ? [] : keep.hi, lo: v.g && v.g.phase === 'build' ? [] : keep.lo }; }
   recv = Date.now(); const mine = V && V.pend.includes(ses.id); V = v; if (!mine && v.pend.includes(ses.id) && navigator.vibrate) try { navigator.vibrate(60); } catch { }
-  draw();
+  if (PF.onAck) PF.onAck(); draw();
 }
 setInterval(() => host.tick(), 1100); setInterval(hi, 3000);
 let lock; const wake = async () => { try { if (navigator.wakeLock && (!lock || lock.released)) lock = await navigator.wakeLock.request('screen'); } catch { } };
@@ -116,13 +116,13 @@ const turn = (mine, t, wait) => mine ? `<p class="turn">${t}</p>` : `<p class="t
 
 /* ---------- schermate ---------- */
 const home = () => `<div class="home">${window.Scena.round(COL.slice(0, 7).map((c, i) => ({ name: '', color: c, i, act: i === 3, bot: i === 5 })), '', '', 12)}</div>
-<h1>The Family’s Plan</h1><p>Venti giochi di testa, bluff e alleanze. Ognuno gioca dal suo telefono.</p>
+<h1>The Family’s Plan</h1><p>Trenta giochi di testa, bluff e alleanze. Ognuno gioca dal suo telefono.</p>
 <label>Il tuo nome<input id="name" maxlength="14" autocomplete="off" value="${esc(name)}"></label>
 <button class="go" data-a="create">Crea una stanza</button>
 <div class="row"><label class="g">Codice stanza<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(code)}"></label><button data-a="join" style="align-self:end">Entra</button></div>
 <button data-a="solo">Prova contro il computer</button>`;
 const link = () => window.claude && window.claude.use ? '' : location.href.split('#')[0] + '#' + ses.code;
-const GROUPS = [['Stagione 1', '#e0b050', ['prato', 'corsa', 'segreto', 'altobasso', 'esagono', 'mulino']], ['Stagione 2', '#ec7a66', ['togli', 'dadi', 'mancala', 'dubbio', 'piramide', 'muri', 'cecchino', 'asta', 'tigri', 'cavallo']], ['Stagione 3', '#7cc4a4', ['pesi', 'sballo', 'maialini', 'bingo']]];
+const GROUPS = [['Stagione 1', '#e0b050', ['prato', 'corsa', 'segreto', 'altobasso', 'esagono', 'mulino', 'cieco']], ['Stagione 2', '#ec7a66', ['togli', 'dadi', 'mancala', 'dubbio', 'piramide', 'muri', 'cecchino', 'asta', 'tigri', 'cavallo', 'grande']], ['Stagione 3', '#7cc4a4', ['pesi', 'sballo', 'maialini', 'bingo', 'roulette', 'memoria', 'rettangoli', 'cubi', 'codice', 'semaforo', 'animali', 'punti']]];
 // dati per gli omini
 const units = (n, a, b) => n + ' ' + (n === 1 ? a : b), seat = p => ({ name: nam(p).replace('Robo ', ''), color: col(p), i: Math.max(0, all().indexOf(p)), bot: (V.pl.find(q => q.id === p) || {}).bot });
 const pts = {
@@ -289,7 +289,7 @@ $('#app').addEventListener('input', e => {
 $('#app').addEventListener('toggle', e => { if (e.target.id) ui[e.target.id] = e.target.open; }, true);
 
 /* riprende la stanza dopo un ricaricamento */
-const PF = window.PF = { score, act1, G, esc, dot, who, nam, me, col, turn, say, A, scr, ART, INFO, SEND, act: x => act(x), draw: () => draw(), get ui() { return ui; }, get V() { return V; }, get ses() { return ses; }, frozen: false, boot() {
+const PF = window.PF = { pts, DESK, score, act1, G, esc, dot, who, nam, me, col, turn, say, A, scr, ART, INFO, SEND, act: x => act(x), draw: () => draw(), get ui() { return ui; }, get V() { return V; }, get ses() { return ses; }, frozen: false, boot() {
   const old = ls.get('ses'); if (old && old.host) H = ls.get('host'); if (H && H.g && !G[H.g.g]) H.g = null;
   if (old && (!old.host || (H && H.code === old.code)) && (!code || code === old.code)) enter(old); else draw();
 } };

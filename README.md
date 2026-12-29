@@ -1,3 +1,3 @@
 # The Family's Plan
 
-Venti giochi di strategia da fare in gruppo, ognuno dal proprio telefono.
+Trenta giochi di strategia da fare in gruppo, ognuno dal proprio telefono.
